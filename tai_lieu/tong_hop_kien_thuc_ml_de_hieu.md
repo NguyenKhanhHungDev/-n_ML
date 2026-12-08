@@ -68,6 +68,8 @@ Khi làm dự án ML, ta chia dữ liệu làm **3 phần riêng biệt**:
 - **SSE (Sum of Squared Errors):** Tổng bình phương sai số $= \sum (y_{\text{thực}} - y_{\text{dự đoán}})^2$.
 - **MSE (Mean Squared Error — Hàm chi phí bình phương trung bình):** Lấy SSE chia cho số mẫu $n$:
   $$\text{MSE} = \frac{1}{n}\sum_{i=1}^{n} (y_i - \hat{y}_i)^2$$
+- **Biểu diễn hàm chi phí nhiều biến:** Khi có từ **2 biến đầu vào trở lên**, hàm chi phí thường được vẽ bằng **đồ thị đường đồng mức (Contour plot)** (tương tự bản đồ địa hình chỉ độ cao, tâm vòng tròn là đáy thấp nhất — điểm tối ưu).
+- **Cực tiểu cục bộ vs toàn cục:** Trên đồ thị hàm chi phí có nhiều "đáy thung lũng", đáy sâu nhất là **cực tiểu toàn cục (global minimum)**, các đáy nông hơn là **cực tiểu cục bộ (local minima)**.
 - **Ví dụ tính tay (Câu 80):**
   - Kỳ vọng: `15, 17, 10, 26, 14, 12, 11, 13` | Thực tế: `12, 19, 15, 24, 13, 14, 8, 11`
   - Hiệu từng cặp: `3, -2, -5, 2, 1, -2, 3, 2`
@@ -183,12 +185,14 @@ Chủ đề này có 5 câu thực chiến cực dễ ăn điểm nếu nắm đ
   - Nếu $\beta_1 > 0$: đường cong Sigmoid đi lên (từ 0 lên 1). Nếu $\beta_1 < 0$: đường cong đi xuống (từ 1 về 0).
 - **Cách ước lượng tham số:** Dùng **Ước lượng hợp lý cực đại (Maximum Likelihood Estimation — MLE)**, KHÔNG dùng bình phương sai số tối thiểu (Least Squares).
 - **Hạn chế tuyến tính:** Ranh giới quyết định mặc định là một đường thẳng → **không thể phân loại hoàn hảo** dữ liệu không khả tách tuyến tính như bài toán **XOR / XNOR** nếu chỉ dùng 2 biến gốc $x_1, x_2$.
+- **Khi thêm đặc trưng (features) mới:** Độ chính xác trên **tập huấn luyện (training accuracy) luôn tăng lên hoặc giữ nguyên** (còn trên tập test có thể tăng hoặc giảm nếu bị quá khớp).
 - **Lệnh scikit-learn:** Trọng số đã học nằm trong thuộc tính **`model.coef`** (trong code thực tế là `model.coef_`, trên đề in `model.coef`).
 
 ### 5.2. Máy vector hỗ trợ (SVM — Support Vector Machine)
 **Tư duy dễ nhớ:** Giữa 2 nhóm điểm (ví dụ dấu `+` và dấu `-`), có vô số đường thẳng ngăn cách được, nhưng SVM chọn **con đường rộng nhất có thể** (tối đa hóa khoảng cách lề — *margin*). Những điểm nằm sát mép đường nhất chống đỡ lề gọi là **Vector hỗ trợ (Support Vectors)**.
 
 - **Lề cứng (Hard margin):** Hầu như **không cho phép phân loại sai** → vì vậy SVM hoạt động kém hiệu quả khi dữ liệu **nhiều nhiễu và có các điểm chồng lấn giữa các lớp**.
+- **Sai số tổng quát hóa (Generalization error) & Ứng dụng:** Sai số tổng quát hóa đo mức độ chính xác của SVM khi dự đoán trên **dữ liệu mới chưa từng thấy (unseen data)**. Ứng dụng thực tế của SVM rất rộng: **phân loại văn bản/siêu văn bản, phân loại ảnh, phân nhóm bài báo**.
 - **So sánh SVM và k-NN (Câu 7 & Wiley 10.3):**
   - **SVM:** Huấn luyện rất tốn kém (độ phức tạp tối thiểu $O(n^2)$ → **không hợp với tập dữ liệu quá lớn**), nhưng khi dự đoán lại **rất nhanh** (chỉ cần tính với vài support vectors).
   - **k-NN:** Không tốn công huấn luyện, nhưng dự đoán chậm vì phải quét toàn bộ tập huấn luyện.
