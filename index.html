@@ -2,282 +2,190 @@
 <html lang="vi" data-theme="paper">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ôn Tập Máy Học — 102 Câu Hỏi &amp; Giải Thích Dễ Nhớ</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Ôn Thi Máy Học — 102 Câu Hỏi Dễ Nhớ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="masthead" role="banner">
-    <div class="container masthead-inner">
-      <div class="brand-block">
-        <p class="eyebrow">Bàn Học Ôn Thi · Máy Học</p>
-        <h1>102 Câu Trắc Nghiệm Máy Học</h1>
-        <p class="subtitle">49 câu đề thi trọng tâm + 53 câu sách Wiley — giải thích dễ hiểu, có mẹo nhớ nhanh.</p>
+  <!-- Thin top progress line -->
+  <div class="top-progress" aria-hidden="true">
+    <div class="top-progress-fill" id="progressFill"></div>
+  </div>
+
+  <!-- Minimal distraction-free top bar -->
+  <header class="topbar" role="banner">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <span class="counter-pill" id="topCounter">1 / 102</span>
+        <span class="score-mini" id="topScore" title="Số câu làm đúng">Đúng 0</span>
       </div>
 
-      <div class="header-actions">
-        <div class="theme-switcher" role="group" aria-label="Chọn giao diện màu">
-          <button type="button" class="theme-btn is-active" data-theme-set="paper" title="Nền giấy kem dịu mắt">Giấy kem</button>
-          <button type="button" class="theme-btn" data-theme-set="mint" title="Nền xanh lá dịu nhẹ">Xanh dịu</button>
-          <button type="button" class="theme-btn" data-theme-set="night" title="Nền tối học ban đêm">Ban đêm</button>
-        </div>
-        <button type="button" id="resetProgressBtn" class="btn-ghost" title="Xóa tiến độ làm bài đã lưu">Làm lại từ đầu</button>
-      </div>
-    </div>
-
-    <div class="container progress-strip" aria-label="Tiến độ học tập">
-      <div class="progress-stats">
-        <span><strong id="statDone">0</strong> / <span id="statTotal">102</span> câu đã làm</span>
-        <span class="dot-sep" aria-hidden="true">·</span>
-        <span class="stat-correct">Đúng <strong id="statCorrect">0</strong></span>
-        <span class="dot-sep" aria-hidden="true">·</span>
-        <span class="stat-wrong">Cần ôn <strong id="statWrong">0</strong></span>
-      </div>
-      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
-        <div class="progress-fill" id="progressFill"></div>
+      <div class="topbar-actions">
+        <button type="button" class="icon-btn" id="openCheatBtn" aria-label="Mở bảng công thức">Công thức</button>
+        <button type="button" class="icon-btn icon-btn-accent" id="openFilterBtn" aria-label="Mở bộ lọc câu hỏi">
+          Lọc <span class="filter-dot" id="filterDot" hidden></span>
+        </button>
       </div>
     </div>
   </header>
 
-  <nav class="mode-bar" aria-label="Chế độ học">
-    <div class="container mode-bar-inner">
-      <div class="mode-tabs" role="tablist">
-        <button type="button" class="mode-tab is-active" role="tab" aria-selected="true" data-mode="study">Học &amp; Giải thích</button>
-        <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="quiz">Luyện đề nhanh</button>
-        <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="flashcard">Flashcard</button>
-        <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="cheatsheet">Công thức &amp; Mẹo nhớ</button>
+  <!-- Main single-question focused study stage -->
+  <main class="study-main" id="studyStage">
+    <div class="active-filter-bar" id="activeFilterBar" hidden>
+      <span id="activeFilterText"></span>
+      <button type="button" class="link-btn" id="quickResetFilterBtn">Hiện tất cả</button>
+    </div>
+
+    <article class="card" id="questionCard" aria-live="polite">
+      <div class="card-top">
+        <span class="src-tag" id="qSourceTag">Đề thi · Câu 1</span>
+        <span class="topic-tag" id="qTopicTag">Mạng Nơ-ron</span>
       </div>
 
-      <div class="mode-utilities" id="studyUtilities">
-        <label class="toggle-chip" for="revealAllToggle">
-          <input type="checkbox" id="revealAllToggle" />
-          <span>Hiện sẵn đáp án</span>
-        </label>
-        <button type="button" id="shuffleBtn" class="btn-outline">Trộn thứ tự</button>
-      </div>
+      <h1 class="q-text" id="qText">Đang tải câu hỏi...</h1>
+      <div class="q-extra" id="qExtra" hidden></div>
+
+      <div class="options" id="qOptions" role="group" aria-label="Các lựa chọn đáp án"></div>
+
+      <!-- Instant memorable feedback panel -->
+      <section class="feedback" id="qFeedback" hidden aria-live="polite">
+        <div class="fb-status" id="fbStatus"></div>
+        <div class="fb-explain" id="fbExplain"></div>
+        <div class="fb-memory" id="fbMemory"></div>
+        <div class="fb-errata" id="fbErrata" hidden></div>
+      </section>
+    </article>
+
+    <div class="empty-card" id="emptyCard" hidden>
+      <p class="empty-title">Không có câu hỏi nào trong mục này</p>
+      <p class="empty-sub">Bấm nút bên dưới để quay lại toàn bộ 102 câu.</p>
+      <button type="button" class="btn-next" id="emptyResetBtn">Xem tất cả 102 câu</button>
+    </div>
+  </main>
+
+  <!-- Sticky thumb-friendly bottom navigation bar -->
+  <nav class="bottom-bar" id="bottomBar" aria-label="Điều hướng câu hỏi">
+    <div class="bottom-inner">
+      <button type="button" class="btn-nav" id="prevBtn" aria-label="Câu trước">← Trước</button>
+      <button type="button" class="btn-star" id="flagBtn" aria-label="Đánh dấu cần ôn lại">☆ Lưu ôn</button>
+      <button type="button" class="btn-next" id="nextBtn" aria-label="Câu tiếp theo">Câu tiếp →</button>
     </div>
   </nav>
 
-  <main class="container main-layout" id="mainContent">
-    <aside class="sidebar" id="filterSidebar" aria-label="Bộ lọc câu hỏi">
-      <div class="filter-panel">
-        <div class="filter-group">
-          <label class="filter-label" for="searchInput">Tìm nhanh câu hỏi</label>
-          <input type="search" id="searchInput" class="search-input" placeholder="Gõ từ khóa: k-NN, Câu 83, entropy..." autocomplete="off" />
-        </div>
+  <!-- Backdrop -->
+  <div class="backdrop" id="backdrop" hidden></div>
 
-        <div class="filter-group">
-          <p class="filter-label">Nguồn câu hỏi</p>
-          <div class="source-pills" id="sourcePills">
-            <button type="button" class="pill is-active" data-source="all">Tất cả <span class="pill-count" id="cntAll">102</span></button>
-            <button type="button" class="pill" data-source="exam">Đề thi lọc <span class="pill-count" id="cntExam">49</span></button>
-            <button type="button" class="pill" data-source="wiley">Sách Wiley <span class="pill-count" id="cntWiley">53</span></button>
-            <button type="button" class="pill pill-amber" data-source="calc">Câu tính tay <span class="pill-count" id="cntCalc">0</span></button>
-            <button type="button" class="pill pill-red" data-source="review">Câu sai / Cần ôn <span class="pill-count" id="cntReview">0</span></button>
-          </div>
-        </div>
-
-        <div class="filter-group">
-          <p class="filter-label">9 Chủ đề ôn tập</p>
-          <div class="topic-list" id="topicList"></div>
-        </div>
-      </div>
-    </aside>
-
-    <section class="workspace" aria-live="polite">
-      <!-- Study & Quiz view -->
-      <div id="listView">
-        <div class="workspace-header">
-          <div class="workspace-title-row">
-            <h2 id="viewHeading">Tất cả câu hỏi</h2>
-            <span class="result-badge" id="resultCount">102 câu</span>
-          </div>
-          <p class="workspace-hint" id="viewHint">Bấm chọn đáp án A/B/C/D để kiểm tra ngay và xem giải thích chi tiết + mẹo nhớ nhanh.</p>
-        </div>
-
-        <div id="quizSummaryBanner" class="quiz-banner" hidden>
-          <div>
-            <strong>Chế độ Luyện đề nhanh:</strong> Đáp án chỉ hiện sau khi bạn chọn. Các câu chọn sai tự động lưu vào mục <em>Câu sai / Cần ôn</em>.
-          </div>
-          <button type="button" id="resetViewAnswersBtn" class="btn-outline">Xóa chọn ở bộ lọc này</button>
-        </div>
-
-        <div id="questionContainer" class="question-list"></div>
-        <div id="emptyState" class="empty-state" hidden>
-          <p class="empty-title">Không tìm thấy câu hỏi phù hợp</p>
-          <p class="empty-sub">Thử đổi chủ đề, xóa ô tìm kiếm hoặc chọn nguồn “Tất cả”.</p>
-          <button type="button" id="clearFiltersBtn" class="btn-primary">Đặt lại bộ lọc</button>
-        </div>
-      </div>
-
-      <!-- Flashcard view -->
-      <div id="flashcardView" hidden>
-        <div class="fc-toolbar">
-          <span class="fc-counter" id="fcCounter">Thẻ 1 / 102</span>
-          <span class="fc-shortcut-hint">Phím tắt: <code>Space</code> lật thẻ · <code>←</code> <code>→</code> chuyển câu</span>
-        </div>
-
-        <div class="fc-stage" id="fcCard" tabindex="0" role="button" aria-label="Bấm để lật thẻ flashcard">
-          <div class="fc-meta" id="fcMeta"></div>
-          <div class="fc-question" id="fcQuestion"></div>
-          <div class="fc-extra" id="fcExtra"></div>
-          <div class="fc-options" id="fcOptions"></div>
-
-          <div class="fc-back" id="fcBack" hidden>
-            <div class="fc-answer-line" id="fcAnswerLine"></div>
-            <div class="fc-explain" id="fcExplain"></div>
-            <div class="fc-tip" id="fcTip"></div>
-            <div class="fc-errata" id="fcErrata" hidden></div>
-          </div>
-
-          <p class="fc-flip-prompt" id="fcFlipPrompt">Bấm vào thẻ hoặc nhấn <code>Space</code> để xem đáp án &amp; mẹo nhớ</p>
-        </div>
-
-        <div class="fc-controls">
-          <button type="button" id="fcPrevBtn" class="btn-outline">← Câu trước</button>
-          <div class="fc-mark-group">
-            <button type="button" id="fcNeedReviewBtn" class="btn-warn">Đánh dấu cần ôn</button>
-            <button type="button" id="fcMasteredBtn" class="btn-primary">Đã thuộc ✓</button>
-          </div>
-          <button type="button" id="fcNextBtn" class="btn-outline">Câu tiếp →</button>
-        </div>
-      </div>
-
-      <!-- Cheat Sheet view -->
-      <div id="cheatsheetView" hidden>
-        <div class="workspace-header">
-          <h2>Bảng Công Thức Tính Tay &amp; Mẹo Nhớ Cấp Tốc</h2>
-          <p class="workspace-hint">Tóm tắt gọn toàn bộ công thức cho các câu tính tay và bảng từ khóa giúp chọn đáp án trong 5 giây.</p>
-        </div>
-
-        <div class="cheat-grid">
-          <article class="cheat-card cheat-card-accent">
-            <h3>1. Khoảng cách Euclid &amp; k-NN (Câu 25, Wiley 11.4–11.5)</h3>
-            <p class="formula-box">d(A, B) = √[(x<sub>1</sub> − y<sub>1</sub>)<sup>2</sup> + (x<sub>2</sub> − y<sub>2</sub>)<sup>2</sup> + (x<sub>3</sub> − y<sub>3</sub>)<sup>2</sup>]</p>
-            <p>Tính khoảng cách từ điểm cần dự đoán tới mọi điểm mẫu → lấy <b>k điểm nhỏ nhất</b> → bầu theo số đông (phân loại) hoặc lấy trung bình (hồi quy).</p>
-            <p class="mini-tip"><strong>Mẹo nhớ:</strong> k-NN là “học lười” (không huấn luyện trước), bắt buộc <b>chuẩn hóa dữ liệu</b> để cột số lớn không đè cột số nhỏ.</p>
-          </article>
-
-          <article class="cheat-card cheat-card-accent">
-            <h3>2. Tâm cụm K-means &amp; Silhouette (Câu 18, 42, 83)</h3>
-            <p class="formula-box">Tâm cụm = Trung bình cộng tọa độ các điểm trong cụm</p>
-            <p class="formula-box">s(p) = [b(p) − a(p)] / max(a(p), b(p))</p>
-            <p>Trong đó <b>a(p)</b> = khoảng cách TB trong cùng cụm; <b>b(p)</b> = khoảng cách TB <b>nhỏ nhất</b> tới các cụm khác. s(p) càng gần +1 phân cụm càng đẹp.</p>
-            <p class="mini-tip"><strong>Mẹo nhớ:</strong> <code>a</code> là <b>anh em</b> (cùng cụm), <code>b</code> là <b>bên cạnh</b> (cụm hàng xóm gần nhất). Lấy <code>b − a</code> chia số lớn hơn.</p>
-          </article>
-
-          <article class="cheat-card cheat-card-accent">
-            <h3>3. Entropy trong Cây quyết định ID3 (Câu 37, 59)</h3>
-            <p class="formula-box">H(S) = −p<sub>+</sub>·log<sub>2</sub>(p<sub>+</sub>) − p<sub>−</sub>·log<sub>2</sub>(p<sub>−</sub>)</p>
-            <p>Ví dụ có 4 T và 2 F (tổng 6): p<sub>T</sub> = 4/6, p<sub>F</sub> = 2/6 → H ≈ <b>0.92</b>. Nếu chia 50/50 thì H = 1 (hỗn tạp nhất); nếu thuần 1 lớp thì H = 0.</p>
-            <p class="mini-tip"><strong>Mẹo nhớ:</strong> Entropy = độ “lộn xộn”. Cao = lẫn lộn đều nhiều lớp (không thuần); Thấp = sạch, dồn vào 1 lớp.</p>
-          </article>
-
-          <article class="cheat-card cheat-card-accent">
-            <h3>4. Đầu ra Nơ-ron &amp; Gradient (Câu 47, 48)</h3>
-            <p class="formula-box">Tổng z = w<sub>1</sub>x<sub>1</sub> + w<sub>2</sub>x<sub>2</sub> + w<sub>3</sub>x<sub>3</sub> (+ bias) → Đầu ra = f(z)</p>
-            <p class="formula-box">∇f(x, y) = (∂f/∂x)·i + (∂f/∂y)·j</p>
-            <p>Tính đạo hàm riêng theo x (coi y là hằng số) gắn với <b>i</b>; đạo hàm riêng theo y (coi x là hằng số) gắn với <b>j</b>, rồi thay tọa độ điểm vào.</p>
-            <p class="mini-tip"><strong>Mẹo nhớ:</strong> Nơ-ron = nhân từng cặp rồi cộng lại, sau đó mới nhân hệ số hàm truyền.</p>
-          </article>
-
-          <article class="cheat-card cheat-card-accent">
-            <h3>5. Sai số MSE &amp; SSE (Câu 80, Wiley 7.4)</h3>
-            <p class="formula-box">SSE = Σ (y<sub>thực</sub> − y<sub>dự đoán</sub>)<sup>2</sup> &nbsp;|&nbsp; MSE = SSE / n</p>
-            <p>Lấy từng cặp trừ nhau → bình phương lên (để mất dấu âm) → cộng hết lại ra <b>SSE</b> → chia cho số mẫu <b>n</b> ra <b>MSE</b>.</p>
-            <p class="mini-tip"><strong>Mẹo nhớ:</strong> <b>S</b>SE là Sum (chỉ cộng), <b>M</b>SE là Mean (cộng rồi chia trung bình n).</p>
-          </article>
-
-          <article class="cheat-card cheat-card-accent">
-            <h3>6. Dự đoán SVM tuyến tính (Câu 7, 8, 100)</h3>
-            <p class="formula-box">f(x) = w · x + b = w<sub>1</sub>x<sub>1</sub> + w<sub>2</sub>x<sub>2</sub> + b</p>
-            <p>Nếu f(x) ≥ 0 → dự đoán lớp <b>+1</b>; nếu f(x) &lt; 0 → dự đoán lớp <b>−1</b>. Với SVM phi tuyến, lúc dự đoán bắt buộc dùng <b>đúng hàm chuyển đổi (kernel)</b> đã dùng khi huấn luyện.</p>
-            <p class="mini-tip"><strong>Mẹo nhớ:</strong> Nhân vô hướng cộng b: dương ra +1, âm ra −1.</p>
-          </article>
-        </div>
-
-        <div class="cheat-table-wrap">
-          <h3>Bảng Ghép Nhanh Từ Khóa → Đáp Án (Đọc trước giờ thi 5 phút)</h3>
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Gặp từ khóa trong đề</th>
-                <th>Nhớ ngay đáp án</th>
-                <th>Lý do 1 dòng</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>Batch Normalization</strong> đặt ở đâu?</td>
-                <td>Sau Linear, trước ReLU</td>
-                <td>Chuẩn hóa phân bố ngay sau phép nhân tuyến tính rồi mới đưa qua hàm kích hoạt.</td>
-              </tr>
-              <tr>
-                <td>Tham số học được trong <strong>Conv2D</strong>?</td>
-                <td>Giá trị trong bộ lọc (kernel/filter)</td>
-                <td>Stride, padding, kích thước đầu vào là siêu tham số ta tự đặt.</td>
-              </tr>
-              <tr>
-                <td><strong>Bagging</strong> → thuật toán nào?</td>
-                <td>Random Forest (Rừng ngẫu nhiên)</td>
-                <td>Huấn luyện nhiều cây song song rồi lấy trung bình (hồi quy: 1/K · Σ T<sub>i</sub>(x)) hoặc bầu chọn.</td>
-              </tr>
-              <tr>
-                <td><strong>Chuẩn hóa</strong> không ảnh hưởng thuật toán nào?</td>
-                <td>Cây quyết định (Decision Tree)</td>
-                <td>Cây chỉ cắt ngưỡng so sánh lớn/nhỏ theo từng cột, không tính khoảng cách hay gradient.</td>
-              </tr>
-              <tr>
-                <td>Train tốt (~97%) / Test kém (~71%), hoặc Train loss giảm / Val loss tăng</td>
-                <td>Quá khớp (Overfitting)</td>
-                <td>Mô hình học vẹt cả nhiễu của tập huấn luyện, không tổng quát được ra dữ liệu mới.</td>
-              </tr>
-              <tr>
-                <td>Lớp mất cân bằng, <strong>không được bỏ sót</strong> mối đe dọa</td>
-                <td>Recall (và Macro F1-score cho đa lớp)</td>
-                <td>Recall = phát hiện được bao nhiêu % ca nguy hiểm thực tế (chống bỏ sót FN).</td>
-              </tr>
-              <tr>
-                <td><strong>Validation set</strong> vs <strong>Test set</strong></td>
-                <td>Val để chỉnh siêu tham số · Test để chấm điểm cuối</td>
-                <td>Dùng Early Stopping cũng theo dõi Val loss / Val accuracy.</td>
-              </tr>
-              <tr>
-                <td><strong>SGD</strong> vs <strong>Mini-Batch GD</strong></td>
-                <td>SGD: từng mẫu · Mini-Batch: từng nhóm nhỏ</td>
-                <td>Sau mỗi epoch trong Mini-Batch SGD nhớ <b>shuffle</b> (xáo trộn) dữ liệu.</td>
-              </tr>
-              <tr>
-                <td><strong>Learning rate</strong> quá cao / Adaptive LR</td>
-                <td>Quá cao → dao động không hội tụ · Adaptive (Adam/RMSProp/AdaGrad) → tự chỉnh theo từng tham số</td>
-                <td>Khởi tạo trọng số sai → Vanishing / Exploding gradient.</td>
-              </tr>
-              <tr>
-                <td><strong>GloVe</strong> / <strong>Word2Vec</strong> / <strong>Stable Diffusion</strong> / <strong>GPT</strong></td>
-                <td>GloVe: ma trận đồng xuất hiện · Word2Vec: <code>KeyedVectors.load_word2vec_format</code> · Stable Diffusion: Diffusion Model · GPT full fine-tune: tốn tài nguyên lớn</td>
-                <td>Nhớ đúng 4 cặp từ khóa đặc trưng của từng mô hình.</td>
-              </tr>
-              <tr>
-                <td>Lệnh code hay hỏi</td>
-                <td>Pandas: <code>df.head()</code> · Sklearn Logistic: <code>model.coef</code> · PyTorch GPU: <code>model.to('cuda')</code> · Deploy: TensorRT/ONNX</td>
-                <td>4 dòng lệnh cốt lõi xuất hiện trực tiếp trong đề.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>Bộ ôn tập Máy Học · Dữ liệu lưu cục bộ trên trình duyệt (chạy tốt cả khi không có mạng).</span>
-      <span>102 câu trắc nghiệm · 9 chủ đề</span>
+  <!-- Slide-over Filter & Settings Sheet -->
+  <aside class="sheet" id="filterSheet" hidden role="dialog" aria-modal="true" aria-labelledby="filterSheetTitle">
+    <div class="sheet-head">
+      <h2 id="filterSheetTitle">Lọc &amp; Tùy chọn học</h2>
+      <button type="button" class="close-btn" data-close-sheet aria-label="Đóng">✕</button>
     </div>
-  </footer>
+
+    <div class="sheet-body">
+      <div class="sheet-block">
+        <label class="block-label" for="searchInput">Tìm nhanh</label>
+        <input type="search" id="searchInput" class="search-box" placeholder="Nhập từ khóa: k-NN, Câu 83, entropy..." autocomplete="off" />
+      </div>
+
+      <div class="sheet-block">
+        <p class="block-label">Chọn bộ câu hỏi</p>
+        <div class="chip-wrap" id="sourceChips">
+          <button type="button" class="chip is-active" data-source="all">Tất cả (<span id="cntAll">102</span>)</button>
+          <button type="button" class="chip" data-source="exam">Đề thi (<span id="cntExam">49</span>)</button>
+          <button type="button" class="chip" data-source="wiley">Sách Wiley (<span id="cntWiley">53</span>)</button>
+          <button type="button" class="chip" data-source="calc">Tính tay (<span id="cntCalc">15</span>)</button>
+          <button type="button" class="chip chip-red" data-source="review">Cần ôn (<span id="cntReview">0</span>)</button>
+        </div>
+      </div>
+
+      <div class="sheet-block">
+        <p class="block-label">Chọn chủ đề</p>
+        <div class="topic-grid" id="topicList"></div>
+      </div>
+
+      <div class="sheet-block">
+        <p class="block-label">Màu nền dịu mắt</p>
+        <div class="chip-wrap">
+          <button type="button" class="chip is-active" data-theme-set="paper">Giấy kem</button>
+          <button type="button" class="chip" data-theme-set="mint">Xanh dịu</button>
+          <button type="button" class="chip" data-theme-set="night">Ban đêm</button>
+        </div>
+      </div>
+
+      <div class="sheet-block sheet-actions-row">
+        <button type="button" class="btn-soft" id="shuffleBtn">Trộn ngẫu nhiên</button>
+        <button type="button" class="btn-soft" id="jumpUnansweredBtn">Tới câu chưa làm</button>
+        <button type="button" class="btn-danger-soft" id="resetBtn">Xóa tiến độ</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Slide-over Formula & Quick Memory Sheet -->
+  <aside class="sheet" id="cheatSheet" hidden role="dialog" aria-modal="true" aria-labelledby="cheatSheetTitle">
+    <div class="sheet-head">
+      <h2 id="cheatSheetTitle">Công thức &amp; Mẹo nhớ 5 giây</h2>
+      <button type="button" class="close-btn" data-close-sheet aria-label="Đóng">✕</button>
+    </div>
+
+    <div class="sheet-body">
+      <div class="cheat-item">
+        <h3>1. Khoảng cách Euclid (k-NN)</h3>
+        <p class="formula">d = √[(x<sub>1</sub> − y<sub>1</sub>)<sup>2</sup> + (x<sub>2</sub> − y<sub>2</sub>)<sup>2</sup> + (x<sub>3</sub> − y<sub>3</sub>)<sup>2</sup>]</p>
+        <p class="cheat-note">Lấy <b>k điểm gần nhất</b> rồi bầu theo số đông. Bắt buộc chuẩn hóa dữ liệu.</p>
+      </div>
+
+      <div class="cheat-item">
+        <h3>2. Tâm cụm K-means &amp; Silhouette</h3>
+        <p class="formula">Tâm cụm = Trung bình cộng tọa độ</p>
+        <p class="formula">s(p) = [b(p) − a(p)] / max(a(p), b(p))</p>
+        <p class="cheat-note"><b>a</b> = khoảng cách trong cùng cụm · <b>b</b> = khoảng cách tới cụm hàng xóm <b>gần nhất</b>.</p>
+      </div>
+
+      <div class="cheat-item">
+        <h3>3. Entropy (Cây quyết định ID3)</h3>
+        <p class="formula">H = −p<sub>+</sub>·log<sub>2</sub>(p<sub>+</sub>) − p<sub>−</sub>·log<sub>2</sub>(p<sub>−</sub>)</p>
+        <p class="cheat-note">Entropy cao = dữ liệu lẫn lộn đều (không thuần). Entropy = 0 = sạch 1 lớp.</p>
+      </div>
+
+      <div class="cheat-item">
+        <h3>4. Đầu ra Nơ-ron &amp; Gradient</h3>
+        <p class="formula">z = w<sub>1</sub>x<sub>1</sub> + w<sub>2</sub>x<sub>2</sub> + w<sub>3</sub>x<sub>3</sub> → Output = f(z)</p>
+        <p class="formula">∇f = (∂f/∂x)·i + (∂f/∂y)·j</p>
+        <p class="cheat-note">Nhân từng cặp rồi cộng lại. Đạo hàm theo x gắn <b>i</b>, theo y gắn <b>j</b>.</p>
+      </div>
+
+      <div class="cheat-item">
+        <h3>5. Sai số SSE &amp; MSE</h3>
+        <p class="formula">SSE = Σ(y − ŷ)<sup>2</sup> &nbsp;·&nbsp; MSE = SSE / n</p>
+        <p class="cheat-note"><b>S</b>SE = chỉ cộng · <b>M</b>SE = cộng xong chia số mẫu n.</p>
+      </div>
+
+      <div class="cheat-item">
+        <h3>6. Dự đoán SVM tuyến tính</h3>
+        <p class="formula">f(x) = w · x + b</p>
+        <p class="cheat-note">Ra số ≥ 0 → lớp <b>+1</b> · Ra số &lt; 0 → lớp <b>−1</b>.</p>
+      </div>
+
+      <div class="cheat-item cheat-item-tip">
+        <h3>Chốt nhớ nhanh từ khóa hay ra thi</h3>
+        <ul class="quick-list">
+          <li><b>BatchNorm:</b> Sau Linear, trước ReLU.</li>
+          <li><b>Conv2D học gì:</b> Giá trị trong bộ lọc (filter).</li>
+          <li><b>Bagging:</b> Random Forest (trung bình K cây).</li>
+          <li><b>Chuẩn hóa không ảnh hưởng:</b> Cây quyết định.</li>
+          <li><b>Không bỏ sót ca nguy hiểm:</b> Recall (đa lớp mất cân bằng: Macro F1).</li>
+          <li><b>Train cao / Test thấp (hoặc Val loss tăng):</b> Overfitting (học vẹt).</li>
+          <li><b>Val vs Test:</b> Val chỉnh siêu tham số · Test chấm điểm cuối.</li>
+          <li><b>SGD vs Mini-Batch:</b> 1 mẫu vs 1 nhóm mẫu (nhớ shuffle sau mỗi epoch).</li>
+          <li><b>Code hay hỏi:</b> <code>df.head()</code> · <code>model.coef</code> · <code>model.to('cuda')</code> · Deploy: TensorRT/ONNX.</li>
+        </ul>
+      </div>
+    </div>
+  </aside>
 
   <script src="data_exam.js"></script>
   <script src="data_wiley.js"></script>

@@ -4,7 +4,7 @@
   const TOPICS = [
     { id: 0, name: "Tất cả 9 chủ đề" },
     { id: 1, name: "1. Tổng quan, Tiền xử lý & Đánh giá" },
-    { id: 2, name: "2. Mạng Nơ-ron (ANN) & Tối ưu hóa" },
+    { id: 2, name: "2. Mạng Nơ-ron & Tối ưu hóa" },
     { id: 3, name: "3. Thuật toán k-NN" },
     { id: 4, name: "4. CNN / ResNet & Dữ liệu ảnh" },
     { id: 5, name: "5. SVM & Hồi quy Logistic" },
@@ -14,58 +14,55 @@
     { id: 9, name: "9. PyTorch & Triển khai (Deploy)" },
   ];
 
-  const TOPIC_MAP = new Map(TOPICS.map((t) => [t.id, t.name]));
-  const STORAGE_KEY = "ml_study_hub_v1";
+  const TOPIC_SHORT = {
+    1: "Tổng quan & Đánh giá",
+    2: "Mạng Nơ-ron & Tối ưu",
+    3: "Thuật toán k-NN",
+    4: "CNN & Ảnh",
+    5: "SVM & Logistic",
+    6: "Cây quyết định",
+    7: "NLP & GenAI",
+    8: "K-means & Silhouette",
+    9: "PyTorch & Deploy",
+  };
 
-  const ALL_QUESTIONS = [
-    ...(window.EXAM_QUESTIONS || []),
-    ...(window.WILEY_QUESTIONS || []),
-  ];
+  const STORAGE_KEY = "ml_study_hub_v2";
+  const ALL = [...(window.EXAM_QUESTIONS || []), ...(window.WILEY_QUESTIONS || [])];
 
-  // Saved user state
   let saved = loadSaved();
-
-  // UI view state
   const state = {
-    mode: "study", // study | quiz | flashcard | cheatsheet
     source: "all", // all | exam | wiley | calc | review
     topicId: 0,
     search: "",
-    revealAll: false,
-    shuffledOrder: null,
-    openExplainIds: new Set(),
-    fcIndex: 0,
-    fcFlipped: false,
+    order: null,
+    index: 0,
   };
 
   function loadSaved() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) {
-        return { answers: {}, flagged: {}, mastered: {}, theme: "paper" };
-      }
-      const parsed = JSON.parse(raw);
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("ml_study_hub_v1");
+      if (!raw) return { answers: {}, flagged: {}, theme: "paper" };
+      const p = JSON.parse(raw);
       return {
-        answers: parsed.answers || {},
-        flagged: parsed.flagged || {},
-        mastered: parsed.mastered || {},
-        theme: parsed.theme || "paper",
+        answers: p.answers || {},
+        flagged: p.flagged || {},
+        theme: p.theme || "paper",
       };
     } catch {
-      return { answers: {}, flagged: {}, mastered: {}, theme: "paper" };
+      return { answers: {}, flagged: {}, theme: "paper" };
     }
   }
 
-  function persistSaved() {
+  function persist() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
     } catch {
-      // Ignore storage quota errors
+      // ignore
     }
   }
 
-  function normalizeText(str) {
-    return (str || "")
+  function norm(s) {
+    return (s || "")
       .replace(/<[^>]+>/g, " ")
       .toLowerCase()
       .normalize("NFD")
@@ -73,377 +70,287 @@
       .replace(/đ/g, "d");
   }
 
-  function isNeedsReview(q) {
-    const picked = saved.answers[q.id];
-    const wrong = picked && picked !== q.answer;
-    return Boolean(wrong || saved.flagged[q.id]);
+  function needsReview(q) {
+    const pick = saved.answers[q.id];
+    return Boolean((pick && pick !== q.answer) || saved.flagged[q.id]);
   }
 
-  function getFilteredQuestions() {
-    let list = state.shuffledOrder
-      ? state.shuffledOrder.map((id) => ALL_QUESTIONS.find((q) => q.id === id)).filter(Boolean)
-      : ALL_QUESTIONS.slice();
+  function getList() {
+    let list = state.order
+      ? state.order.map((id) => ALL.find((q) => q.id === id)).filter(Boolean)
+      : ALL.slice();
 
-    if (state.source === "exam") {
-      list = list.filter((q) => q.source === "exam");
-    } else if (state.source === "wiley") {
-      list = list.filter((q) => q.source === "wiley");
-    } else if (state.source === "calc") {
-      list = list.filter((q) => q.isCalc);
-    } else if (state.source === "review") {
-      list = list.filter(isNeedsReview);
-    }
+    if (state.source === "exam") list = list.filter((q) => q.source === "exam");
+    else if (state.source === "wiley") list = list.filter((q) => q.source === "wiley");
+    else if (state.source === "calc") list = list.filter((q) => q.isCalc);
+    else if (state.source === "review") list = list.filter(needsReview);
 
-    if (state.topicId !== 0) {
-      list = list.filter((q) => q.topicId === state.topicId);
-    }
+    if (state.topicId !== 0) list = list.filter((q) => q.topicId === state.topicId);
 
     if (state.search.trim()) {
-      const needle = normalizeText(state.search.trim());
-      list = list.filter((q) => {
-        const hay = normalizeText(
-          [
-            q.label,
-            q.question,
-            q.explain,
-            q.memoryTip,
-            TOPIC_MAP.get(q.topicId) || "",
-            ...(q.options || []).map((o) => o.text),
-          ].join(" ")
-        );
-        return hay.includes(needle);
-      });
+      const kw = norm(state.search.trim());
+      list = list.filter((q) =>
+        norm([q.label, q.question, q.explain, q.memoryTip, ...(q.options || []).map((o) => o.text)].join(" ")).includes(kw)
+      );
     }
-
     return list;
   }
 
-  function applyTheme(themeName) {
-    document.documentElement.setAttribute("data-theme", themeName);
-    saved.theme = themeName;
-    persistSaved();
+  function applyTheme(t) {
+    document.documentElement.setAttribute("data-theme", t);
+    saved.theme = t;
+    persist();
     document.querySelectorAll("[data-theme-set]").forEach((btn) => {
-      btn.classList.toggle("is-active", btn.dataset.themeSet === themeName);
+      btn.classList.toggle("is-active", btn.dataset.themeSet === t);
     });
   }
 
-  function updateStatsAndCounts() {
-    const total = ALL_QUESTIONS.length;
+  function openSheet(id) {
+    closeSheets();
+    document.getElementById("backdrop").hidden = false;
+    document.getElementById(id).hidden = false;
+  }
+
+  function closeSheets() {
+    document.getElementById("backdrop").hidden = true;
+    document.getElementById("filterSheet").hidden = true;
+    document.getElementById("cheatSheet").hidden = true;
+  }
+
+  function updateCounts() {
     let done = 0;
-    let correct = 0;
-    let needReview = 0;
+    let right = 0;
+    let rev = 0;
 
-    ALL_QUESTIONS.forEach((q) => {
-      const picked = saved.answers[q.id];
-      if (picked) {
+    ALL.forEach((q) => {
+      const p = saved.answers[q.id];
+      if (p) {
         done++;
-        if (picked === q.answer) correct++;
-      } else if (saved.mastered[q.id]) {
-        done++;
-        correct++;
+        if (p === q.answer) right++;
       }
-      if (isNeedsReview(q)) needReview++;
+      if (needsReview(q)) rev++;
     });
 
-    document.getElementById("statDone").textContent = String(done);
-    document.getElementById("statTotal").textContent = String(total);
-    document.getElementById("statCorrect").textContent = String(correct);
-    document.getElementById("statWrong").textContent = String(needReview);
+    document.getElementById("topScore").textContent = `Đúng ${right}/${done}`;
+    document.getElementById("progressFill").style.width = `${ALL.length ? Math.round((done / ALL.length) * 100) : 0}%`;
 
-    const pct = total ? Math.round((done / total) * 100) : 0;
-    document.getElementById("progressFill").style.width = `${pct}%`;
-    document.getElementById("progressBar").setAttribute("aria-valuenow", String(pct));
+    document.getElementById("cntAll").textContent = String(ALL.length);
+    document.getElementById("cntExam").textContent = String(ALL.filter((q) => q.source === "exam").length);
+    document.getElementById("cntWiley").textContent = String(ALL.filter((q) => q.source === "wiley").length);
+    document.getElementById("cntCalc").textContent = String(ALL.filter((q) => q.isCalc).length);
+    document.getElementById("cntReview").textContent = String(rev);
 
-    document.getElementById("cntAll").textContent = String(total);
-    document.getElementById("cntExam").textContent = String(
-      ALL_QUESTIONS.filter((q) => q.source === "exam").length
-    );
-    document.getElementById("cntWiley").textContent = String(
-      ALL_QUESTIONS.filter((q) => q.source === "wiley").length
-    );
-    document.getElementById("cntCalc").textContent = String(
-      ALL_QUESTIONS.filter((q) => q.isCalc).length
-    );
-    document.getElementById("cntReview").textContent = String(needReview);
+    const hasFilter = state.source !== "all" || state.topicId !== 0 || state.search.trim() !== "";
+    document.getElementById("filterDot").hidden = !hasFilter;
 
-    renderTopicList();
-  }
-
-  function renderTopicList() {
-    const container = document.getElementById("topicList");
-    // Count matching current source filter
-    const base = ALL_QUESTIONS.filter((q) => {
+    // Topic list in filter sheet
+    const base = ALL.filter((q) => {
       if (state.source === "exam") return q.source === "exam";
       if (state.source === "wiley") return q.source === "wiley";
       if (state.source === "calc") return q.isCalc;
-      if (state.source === "review") return isNeedsReview(q);
+      if (state.source === "review") return needsReview(q);
       return true;
     });
 
-    container.innerHTML = TOPICS.map((t) => {
-      const count = t.id === 0 ? base.length : base.filter((q) => q.topicId === t.id).length;
-      const active = state.topicId === t.id ? " is-active" : "";
+    document.getElementById("topicList").innerHTML = TOPICS.map((t) => {
+      const cnt = t.id === 0 ? base.length : base.filter((q) => q.topicId === t.id).length;
       return `
-        <button type="button" class="topic-btn${active}" data-topic="${t.id}">
+        <button type="button" class="topic-row${state.topicId === t.id ? " is-active" : ""}" data-topic="${t.id}">
           <span>${t.name}</span>
-          <span class="topic-btn-count">${count}</span>
+          <span class="topic-cnt">${cnt}</span>
         </button>
       `;
     }).join("");
   }
 
-  function buildQuestionCard(q) {
+  function render() {
+    updateCounts();
+
+    const list = getList();
+    const card = document.getElementById("questionCard");
+    const empty = document.getElementById("emptyCard");
+    const bottom = document.getElementById("bottomBar");
+    const filterBar = document.getElementById("activeFilterBar");
+
+    // Active filter summary strip
+    const parts = [];
+    if (state.source === "exam") parts.push("Đề thi");
+    else if (state.source === "wiley") parts.push("Sách Wiley");
+    else if (state.source === "calc") parts.push("Câu tính tay");
+    else if (state.source === "review") parts.push("Câu cần ôn");
+    if (state.topicId !== 0) parts.push(TOPIC_SHORT[state.topicId]);
+    if (state.search.trim()) parts.push(`“${state.search.trim()}”`);
+
+    if (parts.length) {
+      filterBar.hidden = false;
+      document.getElementById("activeFilterText").textContent = `Đang lọc: ${parts.join(" · ")} (${list.length} câu)`;
+    } else {
+      filterBar.hidden = true;
+    }
+
+    if (list.length === 0) {
+      document.getElementById("topCounter").textContent = "0 / 0";
+      card.hidden = true;
+      bottom.hidden = true;
+      empty.hidden = false;
+      return;
+    }
+
+    card.hidden = false;
+    bottom.hidden = false;
+    empty.hidden = true;
+
+    if (state.index >= list.length) state.index = 0;
+    if (state.index < 0) state.index = list.length - 1;
+
+    const q = list[state.index];
     const picked = saved.answers[q.id];
-    const isAnswered = Boolean(picked);
-    const isCorrect = picked === q.answer;
-    const isFlagged = Boolean(saved.flagged[q.id]);
-    const showExplain =
-      state.mode === "study"
-        ? state.revealAll || isAnswered || state.openExplainIds.has(q.id)
-        : isAnswered;
+    const answered = Boolean(picked);
+    const isRight = picked === q.answer;
 
-    const cardStateClass = isAnswered
-      ? isCorrect
-        ? " is-correct"
-        : " is-wrong"
-      : "";
+    document.getElementById("topCounter").textContent = `${state.index + 1} / ${list.length}`;
 
-    const sourceBadge =
-      q.source === "exam"
-        ? `<span class="badge badge-exam">Đề thi · ${q.label}</span>`
-        : `<span class="badge badge-wiley">Sách Wiley · ${q.label.replace(/^Wiley\s*/i, "Câu ")}</span>`;
+    const srcTag = document.getElementById("qSourceTag");
+    if (q.source === "exam") {
+      srcTag.textContent = `Đề thi · ${q.label}`;
+      srcTag.className = "src-tag";
+    } else {
+      srcTag.textContent = `Wiley · ${q.label.replace(/^Wiley\s*/i, "Câu ")}`;
+      srcTag.className = "src-tag is-wiley";
+    }
 
-    const calcBadge = q.isCalc ? `<span class="badge badge-calc">Tính tay</span>` : "";
-    const errataBadge = q.bookAnswerNote ? `<span class="badge badge-errata">Có đính chính sách</span>` : "";
+    document.getElementById("qTopicTag").textContent =
+      (q.isCalc ? "Tính tay · " : "") + (TOPIC_SHORT[q.topicId] || "");
 
-    const longOptions = (q.options || []).some((o) => o.text.replace(/<[^>]+>/g, "").length > 58);
+    document.getElementById("qText").innerHTML = q.question;
 
-    const optionsHtml = (q.options || [])
-      .map((opt) => {
-        let cls = "opt-btn";
-        if (isAnswered || (state.mode === "study" && state.revealAll)) {
-          if (opt.key === q.answer) {
-            cls += " is-correct-opt";
-          } else if (picked === opt.key && opt.key !== q.answer) {
-            cls += " is-wrong-opt";
-          }
+    const extraEl = document.getElementById("qExtra");
+    if (q.extraHtml) {
+      extraEl.innerHTML = q.extraHtml;
+      extraEl.hidden = false;
+    } else {
+      extraEl.innerHTML = "";
+      extraEl.hidden = true;
+    }
+
+    document.getElementById("qOptions").innerHTML = (q.options || [])
+      .map((o) => {
+        let cls = "opt";
+        if (answered) {
+          if (o.key === q.answer) cls += " is-right";
+          else if (o.key === picked) cls += " is-wrong";
+          else cls += " is-dim";
         }
         return `
-          <button type="button" class="${cls}" data-qid="${q.id}" data-opt="${opt.key}">
-            <span class="opt-key">${opt.key}</span>
-            <span>${opt.text}</span>
+          <button type="button" class="${cls}" data-opt="${o.key}">
+            <span class="opt-key">${o.key}</span>
+            <span>${o.text}</span>
           </button>
         `;
       })
       .join("");
 
-    const correctOpt = (q.options || []).find((o) => o.key === q.answer);
-    const explainHtml = showExplain
-      ? `
-        <div class="explain-box">
-          <div class="explain-answer-row">
-            <span class="answer-pill">Đáp án đúng: ${q.answer}</span>
-            <span>${correctOpt ? correctOpt.text : ""}</span>
-          </div>
-          <div class="explain-body">${q.explain}</div>
-          <div class="memory-tip-box"><strong>Mẹo nhớ nhanh:</strong> ${q.memoryTip}</div>
-          ${q.bookAnswerNote ? `<div class="errata-box"><strong>Lưu ý sách Wiley:</strong> ${q.bookAnswerNote}</div>` : ""}
-        </div>
-      `
-      : "";
+    const fb = document.getElementById("qFeedback");
+    if (answered) {
+      const st = document.getElementById("fbStatus");
+      st.className = `fb-status ${isRight ? "is-ok" : "is-bad"}`;
+      st.textContent = isRight
+        ? `✓ Chính xác! Đáp án ${q.answer}`
+        : `✕ Chưa đúng — Đáp án đúng là ${q.answer}`;
 
-    const toggleBtn =
-      state.mode === "study" && !state.revealAll
-        ? `<div class="q-footer-actions">
-             <button type="button" class="explain-toggle" data-toggle-explain="${q.id}">
-               ${showExplain ? "Ẩn giải thích ▲" : "Xem giải thích & mẹo nhớ ▼"}
-             </button>
-           </div>`
-        : "";
+      document.getElementById("fbExplain").innerHTML = q.explain;
+      document.getElementById("fbMemory").innerHTML =
+        `<span class="fb-memory-label">Chốt nhớ trong 3 giây</span>${q.memoryTip}`;
 
-    return `
-      <article class="q-card${cardStateClass}" id="card-${q.id}">
-        <div class="q-meta">
-          <div class="q-badges">
-            ${sourceBadge}
-            <span class="badge badge-topic">${TOPIC_MAP.get(q.topicId) || ""}</span>
-            ${calcBadge}
-            ${errataBadge}
-          </div>
-          <button type="button" class="q-flag-btn${isFlagged ? " is-flagged" : ""}" data-flag="${q.id}">
-            ${isFlagged ? "★ Đã đánh dấu ôn" : "☆ Đánh dấu ôn"}
-          </button>
-        </div>
-
-        <div class="q-stem">${q.question}</div>
-        ${q.extraHtml ? `<div class="q-extra">${q.extraHtml}</div>` : ""}
-        <div class="options-grid${longOptions ? " is-stacked" : ""}">
-          ${optionsHtml}
-        </div>
-        ${toggleBtn}
-        ${explainHtml}
-      </article>
-    `;
-  }
-
-  function renderListView(questions) {
-    const container = document.getElementById("questionContainer");
-    const emptyState = document.getElementById("emptyState");
-    const heading = document.getElementById("viewHeading");
-    const hint = document.getElementById("viewHint");
-    const countBadge = document.getElementById("resultCount");
-    const quizBanner = document.getElementById("quizSummaryBanner");
-
-    const sourceNames = {
-      all: "Tất cả câu hỏi",
-      exam: "49 câu Đề thi trọng tâm",
-      wiley: "53 câu Trắc nghiệm sách Wiley",
-      calc: "Các câu Tính tay & Công thức",
-      review: "Các câu Làm sai / Đánh dấu cần ôn",
-    };
-
-    heading.textContent =
-      state.topicId === 0
-        ? sourceNames[state.source]
-        : `${TOPIC_MAP.get(state.topicId)} (${sourceNames[state.source]})`;
-
-    countBadge.textContent = `${questions.length} câu`;
-    quizBanner.hidden = state.mode !== "quiz";
-    hint.hidden = state.mode === "quiz";
-
-    if (questions.length === 0) {
-      container.innerHTML = "";
-      emptyState.hidden = false;
-      return;
-    }
-
-    emptyState.hidden = true;
-    container.innerHTML = questions.map(buildQuestionCard).join("");
-  }
-
-  function renderFlashcardView(questions) {
-    const card = document.getElementById("fcCard");
-    const counter = document.getElementById("fcCounter");
-
-    if (questions.length === 0) {
-      counter.textContent = "0 / 0 thẻ";
-      document.getElementById("fcMeta").innerHTML = "";
-      document.getElementById("fcQuestion").textContent = "Không có câu hỏi nào khớp bộ lọc hiện tại.";
-      document.getElementById("fcExtra").innerHTML = "";
-      document.getElementById("fcOptions").innerHTML = "";
-      document.getElementById("fcBack").hidden = true;
-      document.getElementById("fcFlipPrompt").hidden = true;
-      return;
-    }
-
-    if (state.fcIndex >= questions.length) state.fcIndex = 0;
-    if (state.fcIndex < 0) state.fcIndex = questions.length - 1;
-
-    const q = questions[state.fcIndex];
-    counter.textContent = `Thẻ ${state.fcIndex + 1} / ${questions.length}`;
-
-    const sourceBadge =
-      q.source === "exam"
-        ? `<span class="badge badge-exam">Đề thi · ${q.label}</span>`
-        : `<span class="badge badge-wiley">Sách Wiley · ${q.label.replace(/^Wiley\s*/i, "Câu ")}</span>`;
-
-    document.getElementById("fcMeta").innerHTML = `
-      <div class="q-badges">
-        ${sourceBadge}
-        <span class="badge badge-topic">${TOPIC_MAP.get(q.topicId) || ""}</span>
-        ${q.isCalc ? `<span class="badge badge-calc">Tính tay</span>` : ""}
-      </div>
-    `;
-
-    document.getElementById("fcQuestion").innerHTML = q.question;
-    document.getElementById("fcExtra").innerHTML = q.extraHtml || "";
-    document.getElementById("fcOptions").innerHTML = (q.options || [])
-      .map((o) => {
-        const cls = state.fcFlipped && o.key === q.answer ? "fc-opt-item is-fc-correct" : "fc-opt-item";
-        return `<div class="${cls}"><strong>${o.key}.</strong> ${o.text}</div>`;
-      })
-      .join("");
-
-    const back = document.getElementById("fcBack");
-    const prompt = document.getElementById("fcFlipPrompt");
-
-    if (state.fcFlipped) {
-      const correctOpt = (q.options || []).find((o) => o.key === q.answer);
-      document.getElementById("fcAnswerLine").innerHTML = `Đáp án đúng: ${q.answer}. ${correctOpt ? correctOpt.text : ""}`;
-      document.getElementById("fcExplain").innerHTML = q.explain;
-      document.getElementById("fcTip").innerHTML = `<strong>Mẹo nhớ nhanh:</strong> ${q.memoryTip}`;
-      const errataEl = document.getElementById("fcErrata");
+      const errEl = document.getElementById("fbErrata");
       if (q.bookAnswerNote) {
-        errataEl.className = "errata-box";
-        errataEl.innerHTML = `<strong>Lưu ý sách Wiley:</strong> ${q.bookAnswerNote}`;
-        errataEl.hidden = false;
+        errEl.innerHTML = `<b>Lưu ý sách Wiley:</b> ${q.bookAnswerNote}`;
+        errEl.hidden = false;
       } else {
-        errataEl.hidden = true;
+        errEl.hidden = true;
       }
-      back.hidden = false;
-      prompt.hidden = true;
+      fb.hidden = false;
     } else {
-      back.hidden = true;
-      prompt.hidden = false;
+      fb.hidden = true;
     }
 
-    card.dataset.currentId = q.id;
+    const flagBtn = document.getElementById("flagBtn");
+    const flagged = Boolean(saved.flagged[q.id]);
+    flagBtn.classList.toggle("is-flagged", flagged);
+    flagBtn.textContent = flagged ? "★ Đã lưu" : "☆ Lưu ôn";
+
+    document.getElementById("nextBtn").textContent =
+      state.index === list.length - 1 ? "Về câu 1 ↻" : "Câu tiếp →";
   }
 
-  function render() {
-    updateStatsAndCounts();
-
-    const listView = document.getElementById("listView");
-    const flashcardView = document.getElementById("flashcardView");
-    const cheatsheetView = document.getElementById("cheatsheetView");
-    const sidebar = document.getElementById("filterSidebar");
-    const mainLayout = document.getElementById("mainContent");
-    const studyUtilities = document.getElementById("studyUtilities");
-
-    const isCheat = state.mode === "cheatsheet";
-    sidebar.hidden = isCheat;
-    mainLayout.classList.toggle("is-wide", isCheat);
-    studyUtilities.hidden = isCheat || state.mode === "flashcard";
-    document.querySelector(".toggle-chip").hidden = state.mode !== "study";
-
-    listView.hidden = !(state.mode === "study" || state.mode === "quiz");
-    flashcardView.hidden = state.mode !== "flashcard";
-    cheatsheetView.hidden = !isCheat;
-
-    const questions = getFilteredQuestions();
-    if (state.mode === "study" || state.mode === "quiz") {
-      renderListView(questions);
-    } else if (state.mode === "flashcard") {
-      renderFlashcardView(questions);
+  function pickOption(optKey) {
+    const list = getList();
+    const q = list[state.index];
+    if (!q) return;
+    saved.answers[q.id] = optKey;
+    persist();
+    render();
+    // Smooth scroll so feedback & memory tip are visible on small phone screens
+    const fb = document.getElementById("qFeedback");
+    if (fb && !fb.hidden) {
+      setTimeout(() => fb.scrollIntoView({ behavior: "smooth", block: "nearest" }), 40);
     }
   }
 
-  // Event wiring
-  document.querySelectorAll("[data-theme-set]").forEach((btn) => {
-    btn.addEventListener("click", () => applyTheme(btn.dataset.themeSet));
-  });
+  function go(delta) {
+    const list = getList();
+    if (!list.length) return;
+    state.index = (state.index + delta + list.length) % list.length;
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
-  document.querySelectorAll("[data-mode]").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      state.mode = tab.dataset.mode;
-      state.fcFlipped = false;
-      document.querySelectorAll("[data-mode]").forEach((t) => {
-        const active = t.dataset.mode === state.mode;
-        t.classList.toggle("is-active", active);
-        t.setAttribute("aria-selected", String(active));
-      });
-      render();
+  function resetFilters() {
+    state.source = "all";
+    state.topicId = 0;
+    state.search = "";
+    state.index = 0;
+    document.getElementById("searchInput").value = "";
+    document.querySelectorAll("#sourceChips [data-source]").forEach((c) => {
+      c.classList.toggle("is-active", c.dataset.source === "all");
     });
+    render();
+  }
+
+  // Events
+  document.getElementById("qOptions").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-opt]");
+    if (btn) pickOption(btn.dataset.opt);
   });
 
-  document.getElementById("sourcePills").addEventListener("click", (e) => {
+  document.getElementById("prevBtn").addEventListener("click", () => go(-1));
+  document.getElementById("nextBtn").addEventListener("click", () => go(1));
+
+  document.getElementById("flagBtn").addEventListener("click", () => {
+    const list = getList();
+    const q = list[state.index];
+    if (!q) return;
+    if (saved.flagged[q.id]) delete saved.flagged[q.id];
+    else saved.flagged[q.id] = true;
+    persist();
+    render();
+  });
+
+  document.getElementById("openFilterBtn").addEventListener("click", () => openSheet("filterSheet"));
+  document.getElementById("openCheatBtn").addEventListener("click", () => openSheet("cheatSheet"));
+  document.getElementById("backdrop").addEventListener("click", closeSheets);
+  document.querySelectorAll("[data-close-sheet]").forEach((b) => b.addEventListener("click", closeSheets));
+
+  document.getElementById("quickResetFilterBtn").addEventListener("click", resetFilters);
+  document.getElementById("emptyResetBtn").addEventListener("click", resetFilters);
+
+  document.getElementById("sourceChips").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-source]");
     if (!btn) return;
     state.source = btn.dataset.source;
-    state.fcIndex = 0;
-    state.fcFlipped = false;
-    document.querySelectorAll("[data-source]").forEach((p) => {
-      p.classList.toggle("is-active", p.dataset.source === state.source);
+    state.index = 0;
+    document.querySelectorAll("#sourceChips [data-source]").forEach((c) => {
+      c.classList.toggle("is-active", c.dataset.source === state.source);
     });
     render();
   });
@@ -452,166 +359,76 @@
     const btn = e.target.closest("[data-topic]");
     if (!btn) return;
     state.topicId = Number(btn.dataset.topic);
-    state.fcIndex = 0;
-    state.fcFlipped = false;
+    state.index = 0;
     render();
+    closeSheets();
   });
 
   document.getElementById("searchInput").addEventListener("input", (e) => {
     state.search = e.target.value;
-    state.fcIndex = 0;
-    state.fcFlipped = false;
+    state.index = 0;
     render();
   });
 
-  document.getElementById("revealAllToggle").addEventListener("change", (e) => {
-    state.revealAll = e.target.checked;
-    render();
+  document.querySelectorAll("[data-theme-set]").forEach((btn) => {
+    btn.addEventListener("click", () => applyTheme(btn.dataset.themeSet));
   });
 
   document.getElementById("shuffleBtn").addEventListener("click", () => {
-    const ids = ALL_QUESTIONS.map((q) => q.id);
+    const ids = ALL.map((q) => q.id);
     for (let i = ids.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [ids[i], ids[j]] = [ids[j], ids[i]];
     }
-    state.shuffledOrder = ids;
-    state.fcIndex = 0;
-    state.fcFlipped = false;
+    state.order = ids;
+    state.index = 0;
     render();
+    closeSheets();
   });
 
-  document.getElementById("questionContainer").addEventListener("click", (e) => {
-    const optBtn = e.target.closest("[data-opt]");
-    if (optBtn) {
-      const qid = optBtn.dataset.qid;
-      const opt = optBtn.dataset.opt;
-      saved.answers[qid] = opt;
-      const q = ALL_QUESTIONS.find((x) => x.id === qid);
-      if (q && opt === q.answer) {
-        saved.mastered[qid] = true;
-      }
-      persistSaved();
-      render();
-      return;
-    }
-
-    const flagBtn = e.target.closest("[data-flag]");
-    if (flagBtn) {
-      const qid = flagBtn.dataset.flag;
-      if (saved.flagged[qid]) {
-        delete saved.flagged[qid];
-      } else {
-        saved.flagged[qid] = true;
-      }
-      persistSaved();
-      render();
-      return;
-    }
-
-    const toggleBtn = e.target.closest("[data-toggle-explain]");
-    if (toggleBtn) {
-      const qid = toggleBtn.dataset.toggleExplain;
-      if (state.openExplainIds.has(qid)) {
-        state.openExplainIds.delete(qid);
-      } else {
-        state.openExplainIds.add(qid);
-      }
-      render();
-    }
-  });
-
-  document.getElementById("clearFiltersBtn").addEventListener("click", () => {
-    state.source = "all";
-    state.topicId = 0;
-    state.search = "";
-    document.getElementById("searchInput").value = "";
-    document.querySelectorAll("[data-source]").forEach((p) => {
-      p.classList.toggle("is-active", p.dataset.source === "all");
-    });
+  document.getElementById("jumpUnansweredBtn").addEventListener("click", () => {
+    const list = getList();
+    const idx = list.findIndex((q) => !saved.answers[q.id]);
+    if (idx !== -1) state.index = idx;
     render();
+    closeSheets();
   });
 
-  document.getElementById("resetViewAnswersBtn").addEventListener("click", () => {
-    const list = getFilteredQuestions();
-    list.forEach((q) => {
-      delete saved.answers[q.id];
-    });
-    persistSaved();
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    if (!window.confirm("Xóa toàn bộ đáp án đã làm để luyện lại từ đầu?")) return;
+    saved = { answers: {}, flagged: {}, theme: saved.theme };
+    state.order = null;
+    state.index = 0;
+    persist();
     render();
+    closeSheets();
   });
 
-  document.getElementById("resetProgressBtn").addEventListener("click", () => {
-    if (!window.confirm("Xóa toàn bộ đáp án đã chọn và các câu đã đánh dấu ôn?")) return;
-    saved = { answers: {}, flagged: {}, mastered: {}, theme: saved.theme };
-    state.openExplainIds.clear();
-    state.shuffledOrder = null;
-    persistSaved();
-    render();
-  });
-
-  // Flashcard controls
-  document.getElementById("fcCard").addEventListener("click", () => {
-    state.fcFlipped = !state.fcFlipped;
-    renderFlashcardView(getFilteredQuestions());
-  });
-
-  document.getElementById("fcPrevBtn").addEventListener("click", () => {
-    state.fcIndex--;
-    state.fcFlipped = false;
-    renderFlashcardView(getFilteredQuestions());
-  });
-
-  document.getElementById("fcNextBtn").addEventListener("click", () => {
-    state.fcIndex++;
-    state.fcFlipped = false;
-    renderFlashcardView(getFilteredQuestions());
-  });
-
-  document.getElementById("fcNeedReviewBtn").addEventListener("click", () => {
-    const list = getFilteredQuestions();
-    const q = list[state.fcIndex];
-    if (!q) return;
-    saved.flagged[q.id] = true;
-    delete saved.mastered[q.id];
-    persistSaved();
-    state.fcIndex++;
-    state.fcFlipped = false;
-    render();
-  });
-
-  document.getElementById("fcMasteredBtn").addEventListener("click", () => {
-    const list = getFilteredQuestions();
-    const q = list[state.fcIndex];
-    if (!q) return;
-    saved.mastered[q.id] = true;
-    delete saved.flagged[q.id];
-    saved.answers[q.id] = q.answer;
-    persistSaved();
-    state.fcIndex++;
-    state.fcFlipped = false;
-    render();
-  });
-
+  // Keyboard shortcuts on desktop + swipe on mobile
   document.addEventListener("keydown", (e) => {
-    if (state.mode !== "flashcard") return;
-    if (document.activeElement && document.activeElement.tagName === "INPUT") return;
-    if (e.code === "Space") {
-      e.preventDefault();
-      state.fcFlipped = !state.fcFlipped;
-      renderFlashcardView(getFilteredQuestions());
-    } else if (e.code === "ArrowRight") {
-      state.fcIndex++;
-      state.fcFlipped = false;
-      renderFlashcardView(getFilteredQuestions());
-    } else if (e.code === "ArrowLeft") {
-      state.fcIndex--;
-      state.fcFlipped = false;
-      renderFlashcardView(getFilteredQuestions());
-    }
+    if (e.target && e.target.tagName === "INPUT") return;
+    if (e.key === "Escape") closeSheets();
+    else if (e.key === "ArrowRight") go(1);
+    else if (e.key === "ArrowLeft") go(-1);
   });
 
-  // Init
+  let touchStartX = 0;
+  let touchStartY = 0;
+  const stage = document.getElementById("studyStage");
+  stage.addEventListener("touchstart", (e) => {
+    touchStartX = e.changedTouches[0].clientX;
+    touchStartY = e.changedTouches[0].clientY;
+  }, { passive: true });
+
+  stage.addEventListener("touchend", (e) => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+      if (dx < 0) go(1);
+      else go(-1);
+    }
+  }, { passive: true });
+
   applyTheme(saved.theme || "paper");
   render();
 })();
