@@ -1,0 +1,5 @@
+# Không đẩy sách PDF có bản quyền và file tạm lên repo công khai
+*.pdf
+.DS_Store
+Thumbs.db
+*.log
