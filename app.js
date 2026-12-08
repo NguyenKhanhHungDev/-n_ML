@@ -2,7 +2,7 @@
   "use strict";
 
   const TOPICS = [
-    { id: 0, name: "Tất cả 9 chủ đề" },
+    { id: 0, name: "Tất cả chủ đề" },
     { id: 1, name: "1. Tổng quan, Tiền xử lý & Đánh giá" },
     { id: 2, name: "2. Mạng Nơ-ron & Tối ưu hóa" },
     { id: 3, name: "3. Thuật toán k-NN" },
@@ -12,6 +12,7 @@
     { id: 7, name: "7. NLP, LLM & Mô hình sinh" },
     { id: 8, name: "8. Phân cụm K-means & Silhouette" },
     { id: 9, name: "9. PyTorch & Triển khai (Deploy)" },
+    { id: 10, name: "10. Mở rộng Wiley (Ma trận, Python, Bayes, HMM)" },
   ];
 
   const TOPIC_SHORT = {
@@ -22,8 +23,9 @@
     5: "SVM & Logistic",
     6: "Cây quyết định",
     7: "NLP & GenAI",
-    8: "K-means & Silhouette",
+    8: "K-means & Phân cụm",
     9: "PyTorch & Deploy",
+    10: "Mở rộng Wiley",
   };
 
   const STORAGE_KEY = "ml_study_hub_v2";
